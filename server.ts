@@ -342,9 +342,11 @@ function normalizePortalUrlConfig(raw: Partial<PortalUrlConfig> | undefined): Po
   };
 }
 
-// Permanent durable database lives in /storage/caa-desk-data.json.
+// Permanent durable database lives in /storage/caa-desk-data.json (or STORAGE_DIR on external servers).
 // Never reinitialises or overwrites existing records on server start.
-const STORAGE_DIR = path.resolve(__dirname, 'storage');
+const STORAGE_DIR = process.env.STORAGE_DIR
+  ? path.resolve(process.env.STORAGE_DIR)
+  : path.resolve(__dirname, 'storage');
 const DESK_DATA_PATH = path.resolve(STORAGE_DIR, 'caa-desk-data.json');
 const SECRETS_DIR = path.resolve(__dirname, 'data');
 const SECRETS_PATH = path.resolve(SECRETS_DIR, 'auth-secrets.json');
