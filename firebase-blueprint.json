@@ -1,0 +1,770 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized system administrator for CAA Desk.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "PII-isolated authenticated user profile for CAA Desk officers.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "designation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requestedUnit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "designation", "requestedUnit", "createdAt", "updatedAt"]
+    },
+    "DeskState": {
+      "title": "DeskState",
+      "description": "Master state document for Ranaghat-I BDO Office CAA Desk including IAS baselines and live 6-stage pipeline counters.",
+      "type": "object",
+      "properties": {
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "officeName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "portalTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "activeShift": {
+          "type": "string",
+          "enum": ["Morning", "Evening", "Night"]
+        },
+        "suboorBaselineTotal": {
+          "type": "integer"
+        },
+        "suboorBaselineAttended": {
+          "type": "integer"
+        },
+        "sakshamBaselineTotal": {
+          "type": "integer"
+        },
+        "sakshamBaselineAttended": {
+          "type": "integer"
+        },
+        "suboorScanning": {
+          "type": "integer"
+        },
+        "suboorUploading": {
+          "type": "integer"
+        },
+        "suboorForwardedSib": {
+          "type": "integer"
+        },
+        "suboorSibInvestigated": {
+          "type": "integer"
+        },
+        "suboorScreening": {
+          "type": "integer"
+        },
+        "suboorForwardedDm": {
+          "type": "integer"
+        },
+        "sakshamScanning": {
+          "type": "integer"
+        },
+        "sakshamUploading": {
+          "type": "integer"
+        },
+        "sakshamForwardedSib": {
+          "type": "integer"
+        },
+        "sakshamSibInvestigated": {
+          "type": "integer"
+        },
+        "sakshamScreening": {
+          "type": "integer"
+        },
+        "sakshamForwardedDm": {
+          "type": "integer"
+        },
+        "lastUpdatedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastUpdatedUnit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "deskId",
+        "officeName",
+        "district",
+        "portalTitle",
+        "activeShift",
+        "suboorBaselineTotal",
+        "suboorBaselineAttended",
+        "sakshamBaselineTotal",
+        "sakshamBaselineAttended",
+        "suboorScanning",
+        "suboorUploading",
+        "suboorForwardedSib",
+        "suboorSibInvestigated",
+        "suboorScreening",
+        "suboorForwardedDm",
+        "sakshamScanning",
+        "sakshamUploading",
+        "sakshamForwardedSib",
+        "sakshamSibInvestigated",
+        "sakshamScreening",
+        "sakshamForwardedDm",
+        "lastUpdatedBy",
+        "lastUpdatedUnit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeskMember": {
+      "title": "DeskMember",
+      "description": "Approved stakeholder member with unit assignment (PII-free operational roster).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "designation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["operator", "coordinator", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"]
+        },
+        "approvedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "deskId", "displayName", "designation", "unit", "role", "status", "approvedBy", "createdAt", "updatedAt"]
+    },
+    "MemberRequest": {
+      "title": "MemberRequest",
+      "description": "Pending access request submitted by a verified user awaiting admin approval.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "designation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requestedUnit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "deskId", "displayName", "email", "designation", "requestedUnit", "note", "status", "createdAt", "updatedAt"]
+    },
+    "DispatchLot": {
+      "title": "DispatchLot",
+      "description": "Tracked physical/digital file dispatch lot with memo number and receiving unit acknowledgement.",
+      "type": "object",
+      "properties": {
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memoNumber": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-\\/\\.\\(\\)\\s]+$"
+        },
+        "dispatchDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "iasOfficer": {
+          "type": "string",
+          "enum": ["suboor", "saksham", "combined"]
+        },
+        "fromStage": {
+          "type": "string",
+          "enum": ["scanning", "uploading", "forwarded_sib", "sib_investigated", "screening", "forwarded_dm"]
+        },
+        "toStage": {
+          "type": "string",
+          "enum": ["scanning", "uploading", "forwarded_sib", "sib_investigated", "screening", "forwarded_dm"]
+        },
+        "fileCount": {
+          "type": "integer"
+        },
+        "sendingUnit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "receivingUnit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "messengerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["dispatched", "in_transit", "acknowledged", "returned"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "acknowledgedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "acknowledgedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "acknowledgedAtStr": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "deskId",
+        "memoNumber",
+        "dispatchDate",
+        "iasOfficer",
+        "fromStage",
+        "toStage",
+        "fileCount",
+        "sendingUnit",
+        "receivingUnit",
+        "messengerName",
+        "remarks",
+        "status",
+        "createdByUid",
+        "createdByName",
+        "acknowledgedByUid",
+        "acknowledgedByName",
+        "acknowledgedAtStr",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShiftLog": {
+      "title": "ShiftLog",
+      "description": "24x7 Morning/Evening/Night shift file movement log synchronized atomically with DeskState.",
+      "type": "object",
+      "properties": {
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "logDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["Morning", "Evening", "Night"]
+        },
+        "iasOfficer": {
+          "type": "string",
+          "enum": ["suboor", "saksham"]
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["scanning", "uploading", "forwarded_sib", "sib_investigated", "screening", "forwarded_dm"]
+        },
+        "filesProcessed": {
+          "type": "integer"
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "memoRef": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "deskId",
+        "logDate",
+        "shift",
+        "iasOfficer",
+        "stage",
+        "filesProcessed",
+        "unit",
+        "memoRef",
+        "remarks",
+        "createdByUid",
+        "createdByName",
+        "createdAt"
+      ]
+    },
+    "ShiftHandover": {
+      "title": "ShiftHandover",
+      "description": "Structured 24x7 shift handover briefing with incoming officer acknowledgement.",
+      "type": "object",
+      "properties": {
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handoverDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "outgoingShift": {
+          "type": "string",
+          "enum": ["Morning", "Evening", "Night"]
+        },
+        "incomingShift": {
+          "type": "string",
+          "enum": ["Morning", "Evening", "Night"]
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["BDO Desk", "IAS Nodal", "SIB Office", "Screening Cell", "DM Office Nadia"]
+        },
+        "summaryNotes": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "bottlenecks": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "pendingPriorityCount": {
+          "type": "integer"
+        },
+        "pendingMemoRefs": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "nextShiftActions": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "acknowledged"]
+        },
+        "outgoingByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "outgoingByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "incomingByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "incomingByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "acknowledgedAtStr": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "deskId",
+        "handoverDate",
+        "outgoingShift",
+        "incomingShift",
+        "unit",
+        "summaryNotes",
+        "bottlenecks",
+        "pendingPriorityCount",
+        "pendingMemoRefs",
+        "nextShiftActions",
+        "status",
+        "outgoingByUid",
+        "outgoingByName",
+        "incomingByUid",
+        "incomingByName",
+        "acknowledgedAtStr",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExcelImport": {
+      "title": "ExcelImport",
+      "description": "Excel workbook integration and column-mapping audit summary for IAS hearing datasets.",
+      "type": "object",
+      "properties": {
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "iasOfficer": {
+          "type": "string",
+          "enum": ["suboor", "saksham"]
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sheetName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "totalRows": {
+          "type": "integer"
+        },
+        "attendedCount": {
+          "type": "integer"
+        },
+        "absentCount": {
+          "type": "integer"
+        },
+        "mappedScanning": {
+          "type": "integer"
+        },
+        "mappedUploading": {
+          "type": "integer"
+        },
+        "mappedForwardedSib": {
+          "type": "integer"
+        },
+        "mappedSibInvestigated": {
+          "type": "integer"
+        },
+        "mappedScreening": {
+          "type": "integer"
+        },
+        "mappedForwardedDm": {
+          "type": "integer"
+        },
+        "syncAppliedToPipeline": {
+          "type": "boolean"
+        },
+        "chunkCount": {
+          "type": "integer"
+        },
+        "mappingSummary": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "gpBreakdownSummary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "importedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "importedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "deskId",
+        "iasOfficer",
+        "fileName",
+        "sheetName",
+        "totalRows",
+        "attendedCount",
+        "absentCount",
+        "mappedScanning",
+        "mappedUploading",
+        "mappedForwardedSib",
+        "mappedSibInvestigated",
+        "mappedScreening",
+        "mappedForwardedDm",
+        "syncAppliedToPipeline",
+        "chunkCount",
+        "mappingSummary",
+        "gpBreakdownSummary",
+        "importedByUid",
+        "importedByName",
+        "createdAt"
+      ]
+    },
+    "CaseChunk": {
+      "title": "CaseChunk",
+      "description": "Bounded batch (max 100 rows) of mapped individual CAA hearing records imported from IAS Excel files.",
+      "type": "object",
+      "properties": {
+        "deskId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "importId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "iasOfficer": {
+          "type": "string",
+          "enum": ["suboor", "saksham"]
+        },
+        "chunkIndex": {
+          "type": "integer"
+        },
+        "recordCount": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array"
+        },
+        "importedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "deskId",
+        "importId",
+        "iasOfficer",
+        "chunkIndex",
+        "recordCount",
+        "records",
+        "importedByUid",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized CAA Desk administrators."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "PII-isolated officer profiles restricted to owner or admin."
+    },
+    "/desks/{deskId}": {
+      "schema": { "$ref": "#/entities/DeskState" },
+      "description": "Primary CAA Desk root document (deskId: ranaghat1_bdo_caa)."
+    },
+    "/desks/{deskId}/portalState/{stateId}": {
+      "schema": { "$ref": "#/entities/DeskState" },
+      "description": "Canonical Web Reporting Portal IAS hearing baselines and 6-stage pipeline counters isolated from legacy root fields."
+    },
+    "/desks/{deskId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/DeskMember" },
+      "description": "Master Gate stakeholder membership roster with unit roles."
+    },
+    "/desks/{deskId}/memberRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/MemberRequest" },
+      "description": "Pending stakeholder unit access requests awaiting admin review."
+    },
+    "/desks/{deskId}/dispatchLots/{lotId}": {
+      "schema": { "$ref": "#/entities/DispatchLot" },
+      "description": "Tracked inter-unit dispatch lots with official memo numbers."
+    },
+    "/desks/{deskId}/shiftLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ShiftLog" },
+      "description": "24x7 Morning, Evening, and Night shift file movement logs."
+    },
+    "/desks/{deskId}/handovers/{handoverId}": {
+      "schema": { "$ref": "#/entities/ShiftHandover" },
+      "description": "Shift handover briefings between outgoing and incoming teams."
+    },
+    "/desks/{deskId}/excelImports/{importId}": {
+      "schema": { "$ref": "#/entities/ExcelImport" },
+      "description": "Excel integration and column mapping audit records for IAS datasets."
+    },
+    "/desks/{deskId}/caseChunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/CaseChunk" },
+      "description": "Chunked case registry batches (<=100 rows each) from mapped IAS Excel workbooks."
+    }
+  }
+}

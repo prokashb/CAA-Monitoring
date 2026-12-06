@@ -1,0 +1,54 @@
+{
+  "customUsers": [],
+  "userOverrides": {},
+  "desk": {
+    "deskId": "ranaghat1_bdo_caa",
+    "officeName": "Ranaghat-I BDO Office",
+    "district": "District Nadia",
+    "portalTitle": "CAA Hearing Monitoring System",
+    "reportDate": "2026-12-06",
+    "activeShift": "Evening",
+    "suboorBaselineTotal": 4301,
+    "suboorBaselineAttended": 2726,
+    "sakshamBaselineTotal": 3331,
+    "sakshamBaselineAttended": 2177,
+    "suboorScanning": 0,
+    "suboorUploading": 0,
+    "suboorForwardedSib": 0,
+    "suboorSibInvestigated": 0,
+    "suboorScreening": 0,
+    "suboorForwardedDm": 0,
+    "sakshamScanning": 0,
+    "sakshamUploading": 0,
+    "sakshamForwardedSib": 0,
+    "sakshamSibInvestigated": 0,
+    "sakshamScreening": 0,
+    "sakshamForwardedDm": 0,
+    "lastUpdatedBy": "System Baseline",
+    "lastUpdatedUnit": "BDO Desk",
+    "updatedAtIso": "2026-12-06T19:49:37.626Z"
+  },
+  "dispatchLots": [],
+  "shiftLogs": [],
+  "handovers": [],
+  "deoSchedules": [],
+  "excelImports": [],
+  "caseRecords": [],
+  "passwords": {
+    "prokash_admin": {
+      "salt": "183f06285f5e95cd519f907747395956",
+      "hash": "5d86aeca5d79ffc1b74d8d8bf57383901063969ec3f822407f3093d420f5d9cf949f94a663762c127caaad1de217c1ed0fc0a1df1a9e06ccbbeb5409631776d1",
+      "updatedAtIso": "2026-12-06T20:00:55.666Z",
+      "updatedBy": "Prokash Barman, Admin (Database Credential)"
+    }
+  },
+  "portalUrl": {
+    "activePath": "/caa-rgt1-v2",
+    "retiredPaths": [
+      "/"
+    ],
+    "resetCount": 1,
+    "updatedAtIso": "2026-12-06T20:00:55.666Z",
+    "updatedBy": "Prokash Barman, Admin (URL Reset)"
+  }
+}

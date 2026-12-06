@@ -1,0 +1,6 @@
+{
+  "name": "CAA Desk — Ranaghat-I BDO Office",
+  "description": "Real-time multi-stakeholder CAA file movement tracking, IAS hearing baseline reconciliation, dispatch lot register, 24x7 shift handover, and Situation Report portal for Ranaghat-I BDO Office, District Nadia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

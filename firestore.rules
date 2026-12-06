@@ -1,0 +1,662 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'prokashbarman@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isDeskMember(deskId) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/desks/$(deskId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/desks/$(deskId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isAuthorizedDeskUser(deskId) {
+      return isAdmin() || isDeskMember(deskId);
+    }
+
+    function getMemberUnit(deskId) {
+      return get(/databases/$(database)/documents/desks/$(deskId)/members/$(request.auth.uid)).data.unit;
+    }
+
+    function isValidUnit(u) {
+      return u in ['BDO Desk', 'IAS Nodal', 'SIB Office', 'Screening Cell', 'DM Office Nadia'];
+    }
+
+    function isValidShift(s) {
+      return s in ['Morning', 'Evening', 'Night'];
+    }
+
+    function isValidStage(st) {
+      return st in ['scanning', 'uploading', 'forwarded_sib', 'sib_investigated', 'screening', 'forwarded_dm'];
+    }
+
+    function isValidOfficer(o) {
+      return o in ['suboor', 'saksham'];
+    }
+
+    function isValidLotOfficer(o) {
+      return o in ['suboor', 'saksham', 'combined'];
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() >= 10 && d.size() <= 20 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isNonNegInt(n, maxVal) {
+      return n is int && n >= 0 && n <= maxVal;
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Anti-Update-Gap Helpers)
+    // =========================================================================
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'designation', 'requestedUnit', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'designation', 'requestedUnit', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.designation is string && data.designation.size() <= 120 &&
+        isValidUnit(data.requestedUnit) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDeskState(data) {
+      return data.keys().hasAll([
+          'deskId', 'officeName', 'district', 'portalTitle', 'activeShift',
+          'suboorBaselineTotal', 'suboorBaselineAttended',
+          'sakshamBaselineTotal', 'sakshamBaselineAttended',
+          'suboorScanning', 'suboorUploading', 'suboorForwardedSib',
+          'suboorSibInvestigated', 'suboorScreening', 'suboorForwardedDm',
+          'sakshamScanning', 'sakshamUploading', 'sakshamForwardedSib',
+          'sakshamSibInvestigated', 'sakshamScreening', 'sakshamForwardedDm',
+          'lastUpdatedBy', 'lastUpdatedUnit', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deskId', 'officeName', 'district', 'portalTitle', 'activeShift',
+          'suboorBaselineTotal', 'suboorBaselineAttended',
+          'sakshamBaselineTotal', 'sakshamBaselineAttended',
+          'suboorScanning', 'suboorUploading', 'suboorForwardedSib',
+          'suboorSibInvestigated', 'suboorScreening', 'suboorForwardedDm',
+          'sakshamScanning', 'sakshamUploading', 'sakshamForwardedSib',
+          'sakshamSibInvestigated', 'sakshamScreening', 'sakshamForwardedDm',
+          'lastUpdatedBy', 'lastUpdatedUnit', 'createdAt', 'updatedAt'
+        ]) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.officeName is string && data.officeName.size() >= 1 && data.officeName.size() <= 160 &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 80 &&
+        data.portalTitle is string && data.portalTitle.size() >= 1 && data.portalTitle.size() <= 80 &&
+        isValidShift(data.activeShift) &&
+        isNonNegInt(data.suboorBaselineTotal, 200000) &&
+        isNonNegInt(data.suboorBaselineAttended, 200000) &&
+        isNonNegInt(data.sakshamBaselineTotal, 200000) &&
+        isNonNegInt(data.sakshamBaselineAttended, 200000) &&
+        isNonNegInt(data.suboorScanning, 200000) &&
+        isNonNegInt(data.suboorUploading, 200000) &&
+        isNonNegInt(data.suboorForwardedSib, 200000) &&
+        isNonNegInt(data.suboorSibInvestigated, 200000) &&
+        isNonNegInt(data.suboorScreening, 200000) &&
+        isNonNegInt(data.suboorForwardedDm, 200000) &&
+        isNonNegInt(data.sakshamScanning, 200000) &&
+        isNonNegInt(data.sakshamUploading, 200000) &&
+        isNonNegInt(data.sakshamForwardedSib, 200000) &&
+        isNonNegInt(data.sakshamSibInvestigated, 200000) &&
+        isNonNegInt(data.sakshamScreening, 200000) &&
+        isNonNegInt(data.sakshamForwardedDm, 200000) &&
+        data.lastUpdatedBy is string && data.lastUpdatedBy.size() >= 1 && data.lastUpdatedBy.size() <= 120 &&
+        isValidUnit(data.lastUpdatedUnit) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDeskMember(data) {
+      return data.keys().hasAll(['uid', 'deskId', 'displayName', 'designation', 'unit', 'role', 'status', 'approvedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'deskId', 'displayName', 'designation', 'unit', 'role', 'status', 'approvedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.designation is string && data.designation.size() <= 120 &&
+        isValidUnit(data.unit) &&
+        data.role in ['operator', 'coordinator', 'admin'] &&
+        data.status in ['active', 'revoked'] &&
+        data.approvedBy is string && data.approvedBy.size() >= 1 && data.approvedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMemberRequest(data) {
+      return data.keys().hasAll(['uid', 'deskId', 'displayName', 'email', 'designation', 'requestedUnit', 'note', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'deskId', 'displayName', 'email', 'designation', 'requestedUnit', 'note', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 120 &&
+        isValidUnit(data.requestedUnit) &&
+        data.note is string && data.note.size() <= 300 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDispatchLot(data) {
+      return data.keys().hasAll([
+          'deskId', 'memoNumber', 'dispatchDate', 'iasOfficer', 'fromStage', 'toStage',
+          'fileCount', 'sendingUnit', 'receivingUnit', 'messengerName', 'remarks', 'status',
+          'createdByUid', 'createdByName', 'acknowledgedByUid', 'acknowledgedByName',
+          'acknowledgedAtStr', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deskId', 'memoNumber', 'dispatchDate', 'iasOfficer', 'fromStage', 'toStage',
+          'fileCount', 'sendingUnit', 'receivingUnit', 'messengerName', 'remarks', 'status',
+          'createdByUid', 'createdByName', 'acknowledgedByUid', 'acknowledgedByName',
+          'acknowledgedAtStr', 'createdAt', 'updatedAt'
+        ]) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.memoNumber is string && data.memoNumber.size() >= 2 && data.memoNumber.size() <= 80 && data.memoNumber.matches('^[a-zA-Z0-9_\\-\\/\\.\\(\\)\\s]+$') &&
+        isValidDateStr(data.dispatchDate) &&
+        isValidLotOfficer(data.iasOfficer) &&
+        isValidStage(data.fromStage) &&
+        isValidStage(data.toStage) &&
+        data.fileCount is int && data.fileCount >= 1 && data.fileCount <= 50000 &&
+        isValidUnit(data.sendingUnit) &&
+        isValidUnit(data.receivingUnit) &&
+        data.messengerName is string && data.messengerName.size() <= 100 &&
+        data.remarks is string && data.remarks.size() <= 500 &&
+        data.status in ['dispatched', 'in_transit', 'acknowledged', 'returned'] &&
+        isValidId(data.createdByUid) &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.acknowledgedByUid is string && data.acknowledgedByUid.size() <= 128 &&
+        data.acknowledgedByName is string && data.acknowledgedByName.size() <= 120 &&
+        data.acknowledgedAtStr is string && data.acknowledgedAtStr.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShiftLog(data) {
+      return data.keys().hasAll([
+          'deskId', 'logDate', 'shift', 'iasOfficer', 'stage', 'filesProcessed',
+          'unit', 'memoRef', 'remarks', 'createdByUid', 'createdByName', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deskId', 'logDate', 'shift', 'iasOfficer', 'stage', 'filesProcessed',
+          'unit', 'memoRef', 'remarks', 'createdByUid', 'createdByName', 'createdAt'
+        ]) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidDateStr(data.logDate) &&
+        isValidShift(data.shift) &&
+        isValidOfficer(data.iasOfficer) &&
+        isValidStage(data.stage) &&
+        data.filesProcessed is int && data.filesProcessed >= 1 && data.filesProcessed <= 50000 &&
+        isValidUnit(data.unit) &&
+        data.memoRef is string && data.memoRef.size() <= 80 &&
+        data.remarks is string && data.remarks.size() <= 500 &&
+        isValidId(data.createdByUid) &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidShiftHandover(data) {
+      return data.keys().hasAll([
+          'deskId', 'handoverDate', 'outgoingShift', 'incomingShift', 'unit',
+          'summaryNotes', 'bottlenecks', 'pendingPriorityCount', 'pendingMemoRefs',
+          'nextShiftActions', 'status', 'outgoingByUid', 'outgoingByName',
+          'incomingByUid', 'incomingByName', 'acknowledgedAtStr', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deskId', 'handoverDate', 'outgoingShift', 'incomingShift', 'unit',
+          'summaryNotes', 'bottlenecks', 'pendingPriorityCount', 'pendingMemoRefs',
+          'nextShiftActions', 'status', 'outgoingByUid', 'outgoingByName',
+          'incomingByUid', 'incomingByName', 'acknowledgedAtStr', 'createdAt', 'updatedAt'
+        ]) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidDateStr(data.handoverDate) &&
+        isValidShift(data.outgoingShift) &&
+        isValidShift(data.incomingShift) &&
+        isValidUnit(data.unit) &&
+        data.summaryNotes is string && data.summaryNotes.size() >= 1 && data.summaryNotes.size() <= 1200 &&
+        data.bottlenecks is string && data.bottlenecks.size() <= 800 &&
+        isNonNegInt(data.pendingPriorityCount, 50000) &&
+        data.pendingMemoRefs is string && data.pendingMemoRefs.size() <= 400 &&
+        data.nextShiftActions is string && data.nextShiftActions.size() >= 1 && data.nextShiftActions.size() <= 1000 &&
+        data.status in ['pending', 'acknowledged'] &&
+        isValidId(data.outgoingByUid) &&
+        data.outgoingByName is string && data.outgoingByName.size() >= 1 && data.outgoingByName.size() <= 120 &&
+        data.incomingByUid is string && data.incomingByUid.size() <= 128 &&
+        data.incomingByName is string && data.incomingByName.size() <= 120 &&
+        data.acknowledgedAtStr is string && data.acknowledgedAtStr.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExcelImport(data) {
+      return data.keys().hasAll([
+          'deskId', 'iasOfficer', 'fileName', 'sheetName', 'totalRows',
+          'attendedCount', 'absentCount',
+          'mappedScanning', 'mappedUploading', 'mappedForwardedSib',
+          'mappedSibInvestigated', 'mappedScreening', 'mappedForwardedDm',
+          'syncAppliedToPipeline', 'chunkCount', 'mappingSummary',
+          'gpBreakdownSummary', 'importedByUid', 'importedByName', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deskId', 'iasOfficer', 'fileName', 'sheetName', 'totalRows',
+          'attendedCount', 'absentCount',
+          'mappedScanning', 'mappedUploading', 'mappedForwardedSib',
+          'mappedSibInvestigated', 'mappedScreening', 'mappedForwardedDm',
+          'syncAppliedToPipeline', 'chunkCount', 'mappingSummary',
+          'gpBreakdownSummary', 'importedByUid', 'importedByName', 'createdAt'
+        ]) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidOfficer(data.iasOfficer) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.sheetName is string && data.sheetName.size() >= 1 && data.sheetName.size() <= 120 &&
+        isNonNegInt(data.totalRows, 100000) &&
+        isNonNegInt(data.attendedCount, 100000) &&
+        isNonNegInt(data.absentCount, 100000) &&
+        isNonNegInt(data.mappedScanning, 100000) &&
+        isNonNegInt(data.mappedUploading, 100000) &&
+        isNonNegInt(data.mappedForwardedSib, 100000) &&
+        isNonNegInt(data.mappedSibInvestigated, 100000) &&
+        isNonNegInt(data.mappedScreening, 100000) &&
+        isNonNegInt(data.mappedForwardedDm, 100000) &&
+        data.syncAppliedToPipeline is bool &&
+        isNonNegInt(data.chunkCount, 1000) &&
+        data.mappingSummary is string && data.mappingSummary.size() <= 800 &&
+        data.gpBreakdownSummary is string && data.gpBreakdownSummary.size() <= 1500 &&
+        isValidId(data.importedByUid) &&
+        data.importedByName is string && data.importedByName.size() >= 1 && data.importedByName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCaseChunk(data) {
+      return data.keys().hasAll([
+          'deskId', 'importId', 'iasOfficer', 'chunkIndex', 'recordCount',
+          'records', 'importedByUid', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deskId', 'importId', 'iasOfficer', 'chunkIndex', 'recordCount',
+          'records', 'importedByUid', 'createdAt'
+        ]) &&
+        data.deskId is string && data.deskId.size() >= 1 && data.deskId.size() <= 64 && data.deskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidId(data.importId) &&
+        isValidOfficer(data.iasOfficer) &&
+        isNonNegInt(data.chunkIndex, 1000) &&
+        data.recordCount is int && data.recordCount >= 1 && data.recordCount <= 100 &&
+        data.records is list && data.records.size() >= 1 && data.records.size() <= 100 &&
+        data.records.size() == data.recordCount &&
+        data.records[0] is map &&
+        isValidId(data.importedByUid) &&
+        data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // 1. Admins Registry
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin() && resource.data.uid is string;
+      allow create: if isVerified() && isValidId(uid) && isValidAdminRecord(incoming()) &&
+        incoming().uid == uid && incoming().createdAt == request.time && isAdmin();
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // 2. PII-Isolated User Profiles
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() && resource.data.uid is string;
+      allow create: if isVerified() && isValidId(userId) && isValidUserProfile(incoming()) &&
+        request.auth.uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'designation', 'requestedUnit', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'designation', 'requestedUnit', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // 3. Master Desk Document (/desks/{deskId})
+    match /desks/{deskId} {
+      allow get: if isVerified() && isValidId(deskId) && isAuthorizedDeskUser(deskId);
+      allow list: if isAdmin() && resource.data.deskId is string;
+      allow create: if isVerified() && isValidId(deskId) && isValidDeskState(incoming()) &&
+        incoming().deskId == deskId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerified() && isValidId(deskId) && isValidDeskState(incoming()) &&
+        incoming().deskId == existing().deskId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'officeName', 'district', 'portalTitle', 'activeShift',
+            'suboorBaselineTotal', 'suboorBaselineAttended',
+            'sakshamBaselineTotal', 'sakshamBaselineAttended',
+            'suboorScanning', 'suboorUploading', 'suboorForwardedSib',
+            'suboorSibInvestigated', 'suboorScreening', 'suboorForwardedDm',
+            'sakshamScanning', 'sakshamUploading', 'sakshamForwardedSib',
+            'sakshamSibInvestigated', 'sakshamScreening', 'sakshamForwardedDm',
+            'lastUpdatedBy', 'lastUpdatedUnit', 'updatedAt'
+          ])) ||
+          (isDeskMember(deskId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'activeShift',
+            'suboorScanning', 'suboorUploading', 'suboorForwardedSib',
+            'suboorSibInvestigated', 'suboorScreening', 'suboorForwardedDm',
+            'sakshamScanning', 'sakshamUploading', 'sakshamForwardedSib',
+            'sakshamSibInvestigated', 'sakshamScreening', 'sakshamForwardedDm',
+            'lastUpdatedBy', 'lastUpdatedUnit', 'updatedAt'
+          ]))
+        );
+      allow delete: if false;
+
+      // 3b. Canonical Web Portal State (/desks/{deskId}/portalState/{stateId})
+      match /portalState/{stateId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(stateId) && isAuthorizedDeskUser(deskId);
+        allow list: if isVerified() && resource.data.deskId == deskId && isAuthorizedDeskUser(deskId);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(stateId) &&
+          stateId == 'live' &&
+          isValidDeskState(incoming()) &&
+          incoming().deskId == deskId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/desks/$(deskId)) &&
+          isAdmin();
+        allow update: if isVerified() && isValidId(deskId) && isValidId(stateId) &&
+          stateId == 'live' &&
+          isValidDeskState(incoming()) &&
+          incoming().deskId == existing().deskId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'officeName', 'district', 'portalTitle', 'activeShift',
+              'suboorBaselineTotal', 'suboorBaselineAttended',
+              'sakshamBaselineTotal', 'sakshamBaselineAttended',
+              'suboorScanning', 'suboorUploading', 'suboorForwardedSib',
+              'suboorSibInvestigated', 'suboorScreening', 'suboorForwardedDm',
+              'sakshamScanning', 'sakshamUploading', 'sakshamForwardedSib',
+              'sakshamSibInvestigated', 'sakshamScreening', 'sakshamForwardedDm',
+              'lastUpdatedBy', 'lastUpdatedUnit', 'updatedAt'
+            ])) ||
+            (isDeskMember(deskId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'activeShift',
+              'suboorScanning', 'suboorUploading', 'suboorForwardedSib',
+              'suboorSibInvestigated', 'suboorScreening', 'suboorForwardedDm',
+              'sakshamScanning', 'sakshamUploading', 'sakshamForwardedSib',
+              'sakshamSibInvestigated', 'sakshamScreening', 'sakshamForwardedDm',
+              'lastUpdatedBy', 'lastUpdatedUnit', 'updatedAt'
+            ]))
+          );
+        allow delete: if false;
+      }
+
+      // 4. Master Gate Stakeholder Roster (/desks/{deskId}/members/{memberId})
+      match /members/{memberId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(memberId) &&
+          (request.auth.uid == memberId || isAuthorizedDeskUser(deskId));
+        allow list: if isVerified() && resource.data.deskId == deskId && isAuthorizedDeskUser(deskId);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(memberId) &&
+          isValidDeskMember(incoming()) &&
+          incoming().deskId == deskId &&
+          incoming().uid == memberId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/desks/$(deskId)) &&
+          isAdmin();
+        allow update: if isVerified() && isValidId(deskId) && isValidId(memberId) &&
+          isValidDeskMember(incoming()) &&
+          incoming().deskId == existing().deskId &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'designation', 'unit', 'role', 'status', 'approvedBy', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(deskId) && isValidId(memberId) && isAdmin();
+      }
+
+      // 5. Stakeholder Access Requests (/desks/{deskId}/memberRequests/{requestId}) — PII Protected
+      match /memberRequests/{requestId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(requestId) &&
+          (request.auth.uid == requestId || isAdmin());
+        allow list: if isVerified() && resource.data.deskId == deskId &&
+          (isAdmin() || resource.data.uid == request.auth.uid);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(requestId) &&
+          isValidMemberRequest(incoming()) &&
+          request.auth.uid == requestId &&
+          incoming().uid == request.auth.uid &&
+          incoming().deskId == deskId &&
+          incoming().email == request.auth.token.email &&
+          incoming().status == 'pending' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/desks/$(deskId));
+        allow update: if isVerified() && isValidId(deskId) && isValidId(requestId) &&
+          isValidMemberRequest(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().deskId == existing().deskId &&
+          incoming().email == existing().email &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'requestedUnit', 'updatedAt'])) ||
+            (request.auth.uid == requestId && existing().status == 'pending' &&
+              incoming().status == 'pending' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'designation', 'requestedUnit', 'note', 'updatedAt']))
+          );
+        allow delete: if isVerified() && isValidId(deskId) && isValidId(requestId) && isAdmin();
+      }
+
+      // 6. Tracked Dispatch Lots with Memo Numbers
+      match /dispatchLots/{lotId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(lotId) && isAuthorizedDeskUser(deskId);
+        allow list: if isVerified() && resource.data.deskId == deskId && isAuthorizedDeskUser(deskId);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(lotId) &&
+          isValidDispatchLot(incoming()) &&
+          incoming().deskId == deskId &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().status == 'dispatched' &&
+          incoming().acknowledgedByUid == '' &&
+          incoming().acknowledgedByName == '' &&
+          incoming().acknowledgedAtStr == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/desks/$(deskId)) &&
+          isAuthorizedDeskUser(deskId);
+        allow update: if isVerified() && isValidId(deskId) && isValidId(lotId) &&
+          isValidDispatchLot(incoming()) &&
+          incoming().deskId == existing().deskId &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdByName == existing().createdByName &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            // Admin full correction override
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'memoNumber', 'dispatchDate', 'iasOfficer', 'fromStage', 'toStage',
+              'fileCount', 'sendingUnit', 'receivingUnit', 'messengerName', 'remarks',
+              'status', 'acknowledgedByUid', 'acknowledgedByName', 'acknowledgedAtStr', 'updatedAt'
+            ])) ||
+            // Action 1: Mark In Transit (non-terminal only)
+            (existing().status == 'dispatched' && incoming().status == 'in_transit' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'messengerName', 'remarks', 'updatedAt']) &&
+              isDeskMember(deskId)) ||
+            // Action 2: Acknowledge Receipt (receiving unit or member, terminal transition)
+            (existing().status in ['dispatched', 'in_transit'] && incoming().status == 'acknowledged' &&
+              incoming().acknowledgedByUid == request.auth.uid &&
+              incoming().acknowledgedByName.size() >= 1 &&
+              incoming().acknowledgedAtStr.size() >= 1 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'acknowledgedByUid', 'acknowledgedByName', 'acknowledgedAtStr', 'remarks', 'updatedAt'
+              ]) &&
+              isDeskMember(deskId) &&
+              getMemberUnit(deskId) == existing().receivingUnit) ||
+            // Action 3: Return Lot with Remarks (receiving unit, non-terminal only)
+            (existing().status in ['dispatched', 'in_transit'] && incoming().status == 'returned' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'remarks', 'updatedAt']) &&
+              isDeskMember(deskId) &&
+              getMemberUnit(deskId) == existing().receivingUnit)
+          );
+        allow delete: if isVerified() && isValidId(deskId) && isValidId(lotId) && isAdmin();
+      }
+
+      // 7. 24x7 Shift Movement Logs (Atomically paired with portalState/live update)
+      match /shiftLogs/{logId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(logId) && isAuthorizedDeskUser(deskId);
+        allow list: if isVerified() && resource.data.deskId == deskId && isAuthorizedDeskUser(deskId);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(logId) &&
+          isValidShiftLog(incoming()) &&
+          incoming().deskId == deskId &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isAuthorizedDeskUser(deskId) &&
+          existsAfter(/databases/$(database)/documents/desks/$(deskId)/portalState/live) &&
+          getAfter(/databases/$(database)/documents/desks/$(deskId)/portalState/live).data.updatedAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(deskId) && isValidId(logId) && isAdmin();
+      }
+
+      // 8. Shift Handover Briefings
+      match /handovers/{handoverId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(handoverId) && isAuthorizedDeskUser(deskId);
+        allow list: if isVerified() && resource.data.deskId == deskId && isAuthorizedDeskUser(deskId);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(handoverId) &&
+          isValidShiftHandover(incoming()) &&
+          incoming().deskId == deskId &&
+          incoming().outgoingByUid == request.auth.uid &&
+          incoming().status == 'pending' &&
+          incoming().incomingByUid == '' &&
+          incoming().incomingByName == '' &&
+          incoming().acknowledgedAtStr == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/desks/$(deskId)) &&
+          isAuthorizedDeskUser(deskId);
+        allow update: if isVerified() && isValidId(deskId) && isValidId(handoverId) &&
+          isValidShiftHandover(incoming()) &&
+          incoming().deskId == existing().deskId &&
+          incoming().outgoingByUid == existing().outgoingByUid &&
+          incoming().outgoingByName == existing().outgoingByName &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            // Admin correction override
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'summaryNotes', 'bottlenecks', 'pendingPriorityCount', 'pendingMemoRefs',
+              'nextShiftActions', 'status', 'incomingByUid', 'incomingByName',
+              'acknowledgedAtStr', 'updatedAt'
+            ])) ||
+            // Action 1: Incoming Shift Acknowledgement (Terminal transition)
+            (existing().status == 'pending' && incoming().status == 'acknowledged' &&
+              incoming().incomingByUid == request.auth.uid &&
+              incoming().incomingByName.size() >= 1 &&
+              incoming().acknowledgedAtStr.size() >= 1 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'incomingByUid', 'incomingByName', 'acknowledgedAtStr', 'updatedAt'
+              ]) &&
+              isDeskMember(deskId)) ||
+            // Action 2: Outgoing Officer edits pending handover briefing
+            (existing().status == 'pending' && incoming().status == 'pending' &&
+              existing().outgoingByUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'summaryNotes', 'bottlenecks', 'pendingPriorityCount', 'pendingMemoRefs',
+                'nextShiftActions', 'updatedAt'
+              ]) &&
+              isDeskMember(deskId))
+          );
+        allow delete: if isVerified() && isValidId(deskId) && isValidId(handoverId) && isAdmin();
+      }
+
+      // 9. Excel Integration & Column Mapping Audit Records
+      match /excelImports/{importId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(importId) && isAuthorizedDeskUser(deskId);
+        allow list: if isVerified() && resource.data.deskId == deskId && isAuthorizedDeskUser(deskId);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(importId) &&
+          isValidExcelImport(incoming()) &&
+          incoming().deskId == deskId &&
+          incoming().importedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/desks/$(deskId)) &&
+          isAuthorizedDeskUser(deskId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(deskId) && isValidId(importId) && isAdmin();
+      }
+
+      // 10. Chunked Mapped Excel Case Records (Max 100 per chunk)
+      match /caseChunks/{chunkId} {
+        allow get: if isVerified() && isValidId(deskId) && isValidId(chunkId) && isAuthorizedDeskUser(deskId);
+        allow list: if isVerified() && resource.data.deskId == deskId && isAuthorizedDeskUser(deskId);
+        allow create: if isVerified() && isValidId(deskId) && isValidId(chunkId) &&
+          isValidCaseChunk(incoming()) &&
+          incoming().deskId == deskId &&
+          incoming().importedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (
+            exists(/databases/$(database)/documents/desks/$(deskId)/excelImports/$(incoming().importId)) ||
+            existsAfter(/databases/$(database)/documents/desks/$(deskId)/excelImports/$(incoming().importId))
+          ) &&
+          isAuthorizedDeskUser(deskId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(deskId) && isValidId(chunkId) && isAdmin();
+      }
+    }
+  }
+}
